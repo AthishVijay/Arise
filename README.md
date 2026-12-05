@@ -1,83 +1,218 @@
-# Project Arise
+<div align="center">
 
-A local-first, desktop-first fitness tracker with a Solo Leveling–inspired "Hunter System" interface.
+<img src="scripts/arise-icon.svg" alt="ARISE logo" width="88" height="88">
 
-**Stack:** React 19 · TypeScript · Vite · Tailwind CSS 4 · Framer Motion · Lucide · Recharts · Dexie (IndexedDB)
+# ARISE
+
+**Train. Recover. Level up.**
+
+A local-first fitness tracker with a game-inspired "Hunter System" interface: plan your week,
+log workouts, learn proper technique from animated tutorials and earn XP for showing up.
+Your data never leaves your device.
+
+[![CI](https://github.com/AthishVijay/Arise/actions/workflows/ci.yml/badge.svg)](https://github.com/AthishVijay/Arise/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-3b82f6.svg)](LICENSE)
+![React](https://img.shields.io/badge/React-19-61dafb.svg?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6.svg?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8-646cff.svg?logo=vite&logoColor=white)
+![Storage](https://img.shields.io/badge/storage-IndexedDB%20(local)-informational.svg)
+
+<img src="docs/screenshots/dashboard.png" alt="ARISE dashboard" width="860">
+
+</div>
+
+---
+
+## Contents
+
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Quick start](#quick-start)
+- [Install as a desktop app (Omarchy)](#install-as-a-desktop-app-omarchy)
+- [Your data](#your-data)
+- [How it works](#how-it-works)
+- [Development](#development)
+- [Contributing](#contributing)
+- [Disclaimer](#disclaimer)
+- [License](#license)
+
+## Features
+
+| | |
+|---|---|
+| **Dashboard** | Hunter level and XP, daily quests, weekly missions, hydration, today's scheduled activity and the week at a glance. |
+| **Workout planner** | Editable weekly schedule with A/B alternation, reusable workout templates, sets, reps and rest. |
+| **Exercise library** | 42 movements with written technique, breathing and setup cues; 36 have animated side-view tutorials you can slow down, scrub and step through. |
+| **Sessions & records** | Log sets as you train, with personal records, estimated 1RM (Epley) and volume tracking. |
+| **Daily log** | Walking, cycling, sport and other activities, rest-day check-ins and reflections, all editable. |
+| **Vitals** | Hydration with sensible safety limits, plus sleep logging with weekly and monthly trends. |
+| **Personal plan** | An optional 8-step assessment generates a plan you review, edit and approve. Nothing changes without your say-so. |
+| **Insights & reports** | Five dimensions compared only with your own past, monthly evaluation proposals, statistics and a printable Monthly Hunter Report. |
+| **Achievements** | An idempotent XP system: no double-counting, deleted records revoke their XP, and rest days are never punished. |
+| **Privacy** | No accounts, no analytics, no remote fonts, no network requests with your data. Export, import or delete everything at any time. |
+
+## Screenshots
+
+| Workout planner | Animated tutorial |
+|---|---|
+| <img src="docs/screenshots/planner.png" alt="Workout planner"> | <img src="docs/screenshots/tutorial.png" alt="Animated exercise tutorial"> |
+| **Exercise library** | **Hunter assessment** |
+| <img src="docs/screenshots/library.png" alt="Exercise library"> | <img src="docs/screenshots/onboarding.png" alt="Onboarding assessment"> |
+
+<sub>Screenshots show a fresh install with default data.</sub>
+
+## Quick start
+
+**Requirements:** Node.js 22.12+ and a modern browser (Chromium, Firefox or Safari).
+
+```bash
+git clone https://github.com/AthishVijay/Arise.git
+cd Arise
+npm install
+npm run dev        # → http://localhost:5173
+```
+
+On first launch ARISE offers a short assessment to tailor your plan. Every question is optional,
+and you can skip setup entirely and start from the beginner-friendly default week.
+
+To build a static production bundle (in `dist/`) that can be served from any static host:
+
+```bash
+npm run build
+npm run preview    # serve the production build locally
+```
+
+## Install as a desktop app (Omarchy)
+
+On [Omarchy](https://omarchy.org) (Arch Linux + Hyprland) you can install ARISE as a launcher app:
+
+```bash
+./scripts/install-omarchy.sh
+```
+
+The script builds the app, copies it to `~/.local/share/arise/app`, serves it on
+`http://127.0.0.1:4747` (bound to localhost only) through a systemd **user** service, and adds an
+**ARISE** entry to the app launcher (<kbd>Super</kbd> + <kbd>Space</kbd>). No `sudo` needed.
+Re-run it after pulling updates; your data is kept.
+
+It needs `npm`, `python3`, `rsvg-convert` (librsvg) and `omarchy-webapp-install`.
+
+## Your data
+
+All data lives in your browser's **IndexedDB** for the origin you open ARISE on (for example
+`http://localhost:5173` or `http://127.0.0.1:4747`). Different browsers, profiles or ports keep
+separate data.
+
+**Settings** lets you:
+
+- **Export** a complete JSON backup (`arise-backup-YYYY-MM-DD.json`) and **import** it again
+  (backup format v2; v1 backups still import).
+- **Delete health answers** from the assessment without losing training history.
+- **Reset** to defaults, or **delete everything**: this drops the database and clears all
+  `arise*` local storage keys.
+
+> [!TIP]
+> Clearing your browser's site data also deletes ARISE data. Export a backup regularly.
+
+## How it works
+
+### XP integrity
+
+- Every award has a unique key (e.g. `workout:2026-12-05`, `quest:2026-12-05:hydrate`) enforced
+  by a unique index, so duplicates are impossible.
+- Daily and weekly XP is **reconciled** against the data: deleting a session or water entry
+  revokes the XP it earned. Achievements are permanent.
+- Workout XP counts once per day and caps at 8 exercises. Weekly missions cap at the planned
+  session count. Rest-day check-ins earn XP, and missing a rest day is never penalised.
+- Days before you started tracking are neutral and never count as "missed".
+
+### Animated tutorials
+
+Each animated exercise is a list of keyframes, each with a stage name, a coaching cue, a pose and
+hold/move timings. Poses are joint targets; a two-bone IK solver (`src/lib/kinematics.ts`) turns
+them into a side-view skeleton that `AnimatedFigure` renders as SVG with equipment props.
+
+The player supports play/pause, replay, 1× / 0.5× / 0.25× speed, a start-position ghost, a
+scrubbable timeline and stage tabs, and starts paused when *reduced motion* is enabled. Tests
+verify that every keyframe is reachable (no clamped IK), stays above the floor and loops cleanly.
+Movements that don't read well from the side get an honest written tutorial instead of a
+misleading animation.
+
+### Personalisation & analysis
+
+- **Assessment** (`#/assessment`): eight steps, each explaining why it asks. Answers autosave and
+  can be resumed. Under-18 users get safeguards: at most 3 sessions per week, no barbell back
+  squat, and no weight-loss, body-composition, calorie or supplement guidance.
+- **Plan review** (`#/plan/<id>`): the rationale is split into *What you told us* and
+  *What ARISE recommends*. Edit days, exercises, sets and reps; the plan applies only on approval.
+- **Monthly evaluation**: created once a month from the previous month's records, suggesting
+  things like adding recovery, reducing volume or swapping skipped exercises. Each suggestion can
+  be toggled. Volume increases are opt-in only and never offered to minors.
+- **Insights** (`#/insights`): progression, consistency, recovery, general activity and wellness
+  habits, each comparing your current window with your own previous one and reporting
+  "not enough data" rather than guessing. No scores, no comparisons with other people.
+- **Sleep & recovery** (`#/sleep`): includes a sleep-vs-training comparison that needs at least
+  3 paired sessions per group and uses correlational wording only.
+- **Monthly Hunter Report** (`#/report/<YYYY-MM>`): charts, a print stylesheet (Print / PDF) and
+  a Markdown download.
+
+## Development
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
-npm test           # service/unit tests (Vitest + fake-indexeddb)
-npm run build      # typecheck + production build
+npm run dev          # dev server with HMR
+npm test             # Vitest unit/service tests (fake-indexeddb)
+npm run typecheck    # TypeScript only
+npm run build        # type-check + production build
 ```
 
-All data stays in the browser's IndexedDB. There are no accounts, cloud services or paid APIs. Use **Settings → Export** to back up your data.
-
-## Architecture
+### Project structure
 
 ```
 src/
-  types.ts              Domain types
-  db/                   Dexie schema (versioned) + idempotent seeding
-  data/                 Exercise database (40+ movements), default plan, labels
-  services/             Business logic, no React
-    xp.ts               The single XP service: rules, level curve, idempotent awards
-    progress.ts         Daily quests, weekly missions, achievements, syncProgress()
-    schedule.ts         Day resolution (A/B alternation), day status, tracking start
-    stats.ts            Pure monthly analytics
-    records.ts          PRs, e1RM (Epley), volume
-    workout.ts          Sessions, templates, schedule editing, volume guard
-    hydration.ts        Validated water logging and safety limits
-    journal.ts          Activities (walking, cycling, recreation…), rest check-ins, notes — all editable
-    assessment.ts       Onboarding answers (every field optional), under-18 detection
-    planGenerator.ts    Pure: assessment → weekly schedule + templates + rationale (facts vs recommendations)
-    proposals.ts        Initial plan + monthly evaluation proposals; nothing applies without approval
-    analysis.ts         Five independent dimensions vs the user's own baseline
-    sleep.ts            Sleep logging (one per morning), stats, sleep-vs-training comparison
-    report.ts           Monthly Hunter Report (pure) + Markdown export
-    notifications.ts    Persisted System notifications with fixed headlines
-    supplements.ts      Personal supplement notes (education content in data/supplementEducation.ts)
-    backup.ts           JSON export / validate / import / reset / delete everything
-  hooks/                Live Dexie queries (useLiveQuery)
-  components/ui/        Design-system primitives (Panel, Button, Progress, Modal…)
-  components/workout/   Quest list, week strip, pickers, achievement icons
-  components/tutorial/  TutorialPlayer (SVG movement player + instructions), AnimatedFigure, MuscleMap
-  lib/kinematics.ts     2D two-bone IK skeleton; lib/timeline.ts keyframe sampling
-  data/animations.ts    Keyframed movement library (36 exercises)
-  pages/                One file per route (hash router in lib/router.ts)
+├── types.ts              # domain types
+├── db/                   # Dexie schema (versioned) + idempotent seeding
+├── data/                 # exercise database, animations, default plan, labels
+├── services/             # business logic, no React
+│   ├── xp.ts             #   XP rules, level curve, idempotent awards
+│   ├── progress.ts       #   daily quests, weekly missions, achievements
+│   ├── schedule.ts       #   day resolution (A/B alternation), day status
+│   ├── workout.ts        #   sessions, templates, schedule editing, volume guard
+│   ├── records.ts        #   PRs, e1RM (Epley), volume
+│   ├── planGenerator.ts  #   assessment → weekly plan + rationale (pure)
+│   ├── proposals.ts      #   initial plan + monthly evaluation proposals
+│   ├── analysis.ts       #   five dimensions vs your own baseline
+│   ├── report.ts         #   Monthly Hunter Report + Markdown export
+│   ├── backup.ts         #   export / validate / import / reset / delete
+│   └── …                 #   hydration, sleep, journal, stats, notifications
+├── hooks/                # live Dexie queries (useLiveQuery)
+├── lib/                  # hash router, dates, units, IK kinematics, timelines
+├── components/           # UI primitives, layout, workout, tutorial, analysis
+├── pages/                # one file per route
+└── test/                 # services, intelligence and animation tests
+scripts/                  # Omarchy installer and app icon
 ```
 
-### XP integrity
-- Every award has a unique `key` (unique index), e.g. `workout:2026-12-05` or `quest:2026-12-05:hydrate`, so duplicates are impossible.
-- Daily and weekly XP is **reconciled** against the data. Deleting a session or water entry revokes the XP it earned. Achievements are permanent.
-- Workout XP counts once per day and caps at 8 exercises. Weekly missions cap at the planned session count. Rest-day check-ins earn XP, and missing a rest day is never penalised.
-- Days before you started tracking are neutral and never count as "missed".
+### Tech stack
 
-### Tutorial animations
-Each animated exercise is a list of keyframes. Every keyframe has a stage name, a cue, a pose and hold/move timings. A pose is described by joint targets, and a two-bone IK solver (`lib/kinematics.ts`) turns those targets into a side-view skeleton, which `AnimatedFigure` renders as SVG with equipment props.
+- **React 19** + **TypeScript** (strict), bundled with **Vite**
+- **Tailwind CSS 4**, **Framer Motion** and **Lucide** icons; self-hosted variable fonts
+- **Recharts** for charts and custom SVG for tutorial animations
+- **Dexie** (IndexedDB) for storage, with versioned schema migrations
+- **Vitest** + **fake-indexeddb** for tests, run in CI on Node 22, 24 and 26
 
-The player supports play/pause, replay, 1×/0.5×/0.25× speed, a start-position ghost, a scrubbable timeline and stage tabs. It starts paused when reduced motion is on.
+## Contributing
 
-Tests check that every keyframe is reachable (no clamped IK), stays above the floor and loops cleanly. Movements that are not side-view friendly (frontal or rotational) show an honest written tutorial instead of a misleading animation.
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first. In short: never
+develop against real health data, keep XP idempotent, stay offline and add tests. Security issues
+should be reported privately; see [SECURITY.md](SECURITY.md).
 
-### Personalisation & analysis
-- **Onboarding** (`#/assessment`): an 8-step assessment.
-  - Each step explains why it asks. Answers autosave and can be resumed; you can skip any step, or skip setup entirely.
-  - Under-18 users get safeguards: at most 3 sessions per week, no barbell back squat, and no weight-loss, body-composition, calorie or supplement guidance.
-- **Plan generation**: the generated plan opens in **Plan review** (`#/plan/<id>`).
-  - Rationale is split into *What you told us* (facts you entered) and *What ARISE recommends*.
-  - You can edit days, exercises, sets and reps; the plan only applies when you approve it.
-- **Monthly evaluation**: created once per month on the first visit, based on the previous month's records.
-  - Suggestions include maintaining difficulty, adding recovery, reducing volume, replacing disliked or frequently skipped exercises, and improving consistency. Each one can be toggled.
-  - Volume increases are opt-in only and never offered to minors. Difficulty never rises just because a month has passed.
-- **Insights** (`#/insights`): progression, consistency, recovery, general activity and wellness habits.
-  - Each dimension compares a current window with the user's own previous window, says what it is based on, and reports "not enough data" rather than guessing.
-  - There is no score and no comparison with other people.
-- **Sleep & Recovery** (`#/sleep`): weekly and monthly charts, plus a sleep-vs-training comparison.
-  - The comparison needs at least 3 paired sessions in each group.
-  - It uses correlational wording only and never claims causation or diagnosis.
-- **Monthly Hunter Report** (`#/report/<YYYY-MM>`): charts, a print stylesheet (Print / PDF) and a Markdown download.
+## Disclaimer
 
-### Privacy
-- No network requests carry user data: no accounts, analytics or remote fonts.
-- **Settings** offers export/import (backup format v2; v1 backups still import), deletion of health answers, reset, and complete deletion. Complete deletion drops the IndexedDB database and clears `arise*` localStorage keys.
+ARISE is a personal training log, not medical advice. Its plans and insights are general
+guidance. Talk to a qualified professional before starting a new exercise programme, especially
+if you have an injury or health condition.
+
+## License
+
+Released under the [MIT License](LICENSE).

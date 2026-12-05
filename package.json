@@ -2,6 +2,28 @@
   "name": "project-arise",
   "private": true,
   "version": "0.1.0",
+  "description": "Local-first fitness tracker with a game-inspired Hunter System: workout planning, animated exercise tutorials, XP and progress analytics. Your data never leaves your device.",
+  "license": "MIT",
+  "author": "Athish Vijay",
+  "homepage": "https://github.com/AthishVijay/Arise#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AthishVijay/Arise.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AthishVijay/Arise/issues"
+  },
+  "keywords": [
+    "fitness",
+    "workout-tracker",
+    "local-first",
+    "react",
+    "typescript",
+    "indexeddb"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

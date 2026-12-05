@@ -1,4 +1,19 @@
-node_modules
-dist
+# Dependencies & build output
+node_modules/
+dist/
+coverage/
 *.local
-tsconfig.tsbuildinfo
+*.tsbuildinfo
+
+# Personal data — never commit exports of your training records
+arise-backup*.json
+arise-report*.md
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store

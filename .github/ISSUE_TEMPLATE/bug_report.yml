@@ -1,0 +1,39 @@
+name: Bug report
+description: Something isn't working as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. **Please do not attach your backup file or real health data.**
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Workout Planner
+        2. Click Start now
+        3. ...
+  - type: textarea
+    id: console
+    attributes:
+      label: Console output
+      description: Relevant errors from the browser's developer console (remove anything personal).
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: ARISE version or commit
+      placeholder: e.g. 0.1.0 or a1b2c3d
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: e.g. Arch Linux, Chromium 143, installed via install-omarchy.sh
